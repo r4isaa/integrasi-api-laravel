@@ -15,20 +15,17 @@ class BookSyncService
 
     public function syncBooks(string $query, int $limit = 20): SyncLog
     {
-        // Membuat catatan awal sinkronisasi
         $log = SyncLog::create([
             'started_at' => now(),
         ]);
 
         try {
-            // Mengambil data dari Open Library
             $response = $this->openLibrary->searchBooks($query, $limit);
 
             $books = $response['docs'] ?? [];
             $syncTime = now();
 
-            // Menyimpan data menggunakan database transaction
-            $totals = DB::transaction(function () use ($books, $syncTime) {
+            $totals = DB::transaction(function () use ($books, $syncTime, $log) {
                 $inserted = 0;
                 $updated = 0;
 
@@ -48,6 +45,7 @@ class BookSyncService
                         'author_name' => $item['author_name'] ?? null,
                         'first_publish_year' => $item['first_publish_year'] ?? null,
                         'synced_at' => $syncTime,
+                        'sync_log_id' => $log->id,
                     ];
 
                     if (!$book) {
@@ -71,7 +69,6 @@ class BookSyncService
                 ];
             });
 
-            // Memperbarui catatan sinkronisasi
             $log->update([
                 'finished_at' => now(),
                 'total_fetched' => count($books),
@@ -82,7 +79,6 @@ class BookSyncService
             return $log->fresh();
 
         } catch (Throwable $e) {
-            // Mencatat error jika sinkronisasi gagal
             $log->update([
                 'finished_at' => now(),
                 'error_message' => $e->getMessage(),
