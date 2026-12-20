@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Services\BookSyncService;
+use App\Jobs\SyncBooksJob;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Throwable;
@@ -85,7 +86,8 @@ class BookController extends Controller
 
     // Sinkronisasi data dari Open Library
     public function sync(
-        Request $request, BookSyncService $syncService 
+        Request $request,
+        BookSyncService $syncService
     ): JsonResponse {
         $validated = $request->validate([
             'query' => 'required|string|max:255',
@@ -110,5 +112,29 @@ class BookController extends Controller
                 'error' => $e->getMessage(),
             ], 502);
         }
+    }
+
+    // Sinkronisasi menggunakan Laravel Queue Job
+    public function syncQueue(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'query' => 'required|string|max:255',
+            'limit' => 'nullable|integer|min:1|max:100',
+        ]);
+
+        SyncBooksJob::dispatch(
+            $validated['query'],
+            $validated['limit'] ?? 20
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Sinkronisasi buku berhasil dimasukkan ke antrean.',
+            'data' => [
+                'query' => $validated['query'],
+                'limit' => $validated['limit'] ?? 20,
+                'status' => 'queued',
+            ],
+        ], 202);
     }
 }
