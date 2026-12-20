@@ -12,6 +12,7 @@ class Book extends Model
         'author_name',
         'first_publish_year',
         'synced_at',
+        'sync_log_id',
     ];
 
     protected function casts(): array
@@ -21,5 +22,10 @@ class Book extends Model
             'first_publish_year' => 'integer',
             'synced_at' => 'datetime',
         ];
+    }
+
+    public function syncLog()
+    {
+        return $this->belongsTo(SyncLog::class);
     }
 }

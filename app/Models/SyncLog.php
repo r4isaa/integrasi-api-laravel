@@ -25,4 +25,9 @@ class SyncLog extends Model
             'total_updated' => 'integer',
         ];
     }
+
+    public function books()
+    {
+        return $this->hasMany(Book::class);
+    }
 }
