@@ -86,7 +86,7 @@ class BookController extends Controller
 
     // Sinkronisasi data dari Open Library
     public function sync(
-        Request $request,
+        Request $request, 
         BookSyncService $syncService
     ): JsonResponse {
         $validated = $request->validate([
